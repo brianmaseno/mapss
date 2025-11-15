@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wazey - Smart Navigation & Traffic</title>
+    
+    <!-- Azure Maps SDK -->
+    <link rel="stylesheet" href="https://atlas.microsoft.com/sdk/javascript/mapcontrol/2/atlas.min.css" />
+    <script src="https://atlas.microsoft.com/sdk/javascript/mapcontrol/2/atlas.min.js"></script>
+    
+    <!-- Azure Maps Services -->
+    <link rel="stylesheet" href="https://atlas.microsoft.com/sdk/javascript/drawing/0/atlas-drawing.min.css" />
+    <script src="https://atlas.microsoft.com/sdk/javascript/drawing/0/atlas-drawing.min.js"></script>
+    
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    
+    <link rel="stylesheet" href="styles.css">
+    
+    <!-- Azure Maps Configuration (load before app.js) -->
+    <script src="config.js"></script>
+</head>
+<body>
+    <!-- Top Navigation Bar -->
+    <div class="top-nav">
+        <div class="nav-left">
+            <div class="logo">
+                <i class="fas fa-map-marked-alt"></i>
+                <span>Wazey</span>
+            </div>
+        </div>
+        <div class="nav-right">
+            <button class="nav-btn" id="reportBtn" title="Report">
+                <i class="fas fa-exclamation-triangle"></i>
+            </button>
+            <button class="nav-btn" id="settingsBtn" title="Settings">
+                <i class="fas fa-cog"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Search Box -->
+    <div class="search-container">
+        <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" id="searchInput" placeholder="Where to?" />
+            <button id="clearSearch" class="clear-btn">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div id="searchResults" class="search-results"></div>
+    </div>
+
+    <!-- Speed and Status Panel -->
+    <div class="speed-panel">
+        <div class="current-speed">
+            <div class="speed-value" id="speedValue">0</div>
+            <div class="speed-unit">km/h</div>
+        </div>
+        <div class="speed-limit" id="speedLimit">
+            <i class="fas fa-tachometer-alt"></i>
+            <span id="limitValue">--</span>
+        </div>
+    </div>
+
+    <!-- Traffic Status Bar -->
+    <div class="traffic-bar">
+        <div class="traffic-indicator" id="trafficIndicator">
+            <i class="fas fa-circle"></i>
+            <span id="trafficStatus">Good traffic</span>
+        </div>
+        <div class="eta-info" id="etaInfo">
+            <i class="fas fa-clock"></i>
+            <span id="etaTime">--</span>
+        </div>
+    </div>
+
+    <!-- Map Container -->
+    <div id="mapContainer"></div>
+
+    <!-- Nearby Hazards Panel -->
+    <div class="hazards-panel" id="hazardsPanel">
+        <div class="hazards-header">
+            <i class="fas fa-exclamation-circle"></i>
+            <span>Nearby Hazards</span>
+        </div>
+        <div class="hazards-list" id="hazardsList">
+            <!-- Dynamically populated -->
+        </div>
+    </div>
+
+    <!-- Route Info Panel -->
+    <div class="route-panel" id="routePanel" style="display: none;">
+        <div class="route-header">
+            <div class="route-title">
+                <i class="fas fa-route"></i>
+                <span id="routeDestination">Destination</span>
+            </div>
+            <button class="close-route" id="closeRoute">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="route-summary">
+            <div class="route-stat">
+                <i class="fas fa-clock"></i>
+                <div>
+                    <div class="stat-value" id="routeETA">-- min</div>
+                    <div class="stat-label">ETA</div>
+                </div>
+            </div>
+            <div class="route-stat">
+                <i class="fas fa-road"></i>
+                <div>
+                    <div class="stat-value" id="routeDistance">-- km</div>
+                    <div class="stat-label">Distance</div>
+                </div>
+            </div>
+            <div class="route-stat">
+                <i class="fas fa-car"></i>
+                <div>
+                    <div class="stat-value" id="routeTraffic">Good</div>
+                    <div class="stat-label">Traffic</div>
+                </div>
+            </div>
+        </div>
+        <div class="route-actions">
+            <button class="btn-primary" id="startNav">
+                <i class="fas fa-play"></i>
+                Start Navigation
+            </button>
+        </div>
+        <div class="turn-instructions" id="turnInstructions">
+            <!-- Turn-by-turn directions -->
+        </div>
+    </div>
+
+    <!-- Location Button -->
+    <button class="location-btn" id="locationBtn" title="Center on my location">
+        <i class="fas fa-crosshairs"></i>
+    </button>
+
+    <!-- View Controls -->
+    <div class="view-controls">
+        <button class="view-btn" id="toggle3D" title="Toggle 3D View">
+            <i class="fas fa-cube"></i>
+        </button>
+        <button class="view-btn" id="toggleTraffic" title="Toggle Traffic">
+            <i class="fas fa-traffic-light"></i>
+        </button>
+    </div>
+
+    <!-- Compass -->
+    <div class="compass" id="compass">
+        <div class="compass-arrow">
+            <i class="fas fa-location-arrow"></i>
+        </div>
+        <div class="compass-direction" id="compassDirection">N</div>
+    </div>
+
+    <!-- Report Incident Modal -->
+    <div class="modal" id="reportModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Report Incident</h3>
+                <button class="close-modal" id="closeModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="report-options">
+                    <button class="report-option" data-type="accident">
+                        <i class="fas fa-car-crash"></i>
+                        <span>Accident</span>
+                    </button>
+                    <button class="report-option" data-type="traffic">
+                        <i class="fas fa-traffic-light"></i>
+                        <span>Traffic</span>
+                    </button>
+                    <button class="report-option" data-type="police">
+                        <i class="fas fa-shield-alt"></i>
+                        <span>Police</span>
+                    </button>
+                    <button class="report-option" data-type="hazard">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <span>Hazard</span>
+                    </button>
+                    <button class="report-option" data-type="speedbump">
+                        <i class="fas fa-road"></i>
+                        <span>Speed Bump</span>
+                    </button>
+                    <button class="report-option" data-type="roadwork">
+                        <i class="fas fa-hard-hat"></i>
+                        <span>Road Work</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Indicator -->
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <div>Loading...</div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
